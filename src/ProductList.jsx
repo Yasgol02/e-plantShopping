@@ -3,13 +3,19 @@ import './ProductList.css';
 import CartItem from './CartItem';
 
 // Redux
-import { useDispatch } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import { addItem } from './CartSlice'; // <-- adjust path if needed
 
 function ProductList({ onHomeClick }) {
   const dispatch = useDispatch();
 
-  // NEW: track which products are added (by name)
+  // --- NEW: read cart items from Redux and compute total quantity
+  const cartItems = useSelector((state) => state.cart.items);
+  const calculateTotalQuantity = () =>
+    cartItems ? cartItems.reduce((total, item) => total + (item.quantity || 0), 0) : 0;
+  const totalQty = calculateTotalQuantity();
+
+  // Track which products are already added so the button disables
   const [addedToCart, setAddedToCart] = useState({});
 
   const [showCart, setShowCart] = useState(false);
@@ -115,16 +121,10 @@ function ProductList({ onHomeClick }) {
     setShowCart(false);
   };
 
-  // NEW: add-to-cart handler
+  // Add-to-cart handler (uses Redux addItem)
   const handleAddToCart = (plant) => {
-    // Send plant details to global cart via slice
-    dispatch(addItem(plant));
-
-    // Mark as added locally to update the button state
-    setAddedToCart((prev) => ({
-      ...prev,
-      [plant.name]: true,
-    }));
+    dispatch(addItem(plant)); // <-- Task 4: use addItem
+    setAddedToCart((prev) => ({ ...prev, [plant.name]: true }));
   };
 
   return (
@@ -144,16 +144,18 @@ function ProductList({ onHomeClick }) {
             </a>
           </div>
         </div>
+
         <div style={styleObjUl}>
           <div>
             <a href="#" onClick={handlePlantsClick} style={styleA}>
               Plants
             </a>
           </div>
-          <div>
-            <a href="#" onClick={handleCartClick} style={styleA}>
+
+          <div className="cart-icon-wrap">
+            <a href="#" onClick={handleCartClick} style={styleA} className="cart-link">
               <h1 className="cart">
-                {/* (icon unchanged) */}
+                {/* Cart SVG unchanged */}
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" height="68" width="68">
                   <rect width="156" height="156" fill="none"></rect>
                   <circle cx="80" cy="216" r="12"></circle>
@@ -164,6 +166,13 @@ function ProductList({ onHomeClick }) {
                   ></path>
                 </svg>
               </h1>
+
+              {/* --- NEW: quantity badge --- */}
+              {totalQty > 0 && (
+                <span className="cart-badge" aria-label={`Cart items: ${totalQty}`}>
+                  {totalQty}
+                </span>
+              )}
             </a>
           </div>
         </div>
